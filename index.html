@@ -3,31 +3,62 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark light">
-<link rel="icon" href="logo.png" type="image/png">
 <title>Surebet Calculator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="description" content="Surebet calculator for bookmakers, exchanges and Polymarket. Back and lay bets, commissions, taker fees, stakes in USD and BRL.">
+<link rel="canonical" href="https://sdfgsdfggsfd.github.io/calculator/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sdfgsdfggsfd.github.io/calculator/">
+<meta property="og:title" content="Surebet Calculator">
+<meta property="og:description" content="Lock the same profit whichever outcome lands. Bookmakers, exchanges and Polymarket.">
+<meta property="og:image" content="https://sdfgsdfggsfd.github.io/calculator/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Surebet Calculator">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0c0e0c">
+<link rel="icon" href="assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/plex-mono-600.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  // Runs before the first paint, so a saved light theme never flashes dark
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#f1efe6" : "#0c0e0c";
+  }
+  try { if (localStorage.getItem("surebet-theme") === "light") applyTheme("light"); } catch {}
+</script>
 <style>
+  @font-face { font-family: 'Bricolage Grotesque'; src: url(assets/bricolage-grotesque.woff2) format('woff2'); font-weight: 500 800; font-display: swap; }
+  @font-face { font-family: 'IBM Plex Mono'; src: url(assets/plex-mono-500.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+  @font-face { font-family: 'IBM Plex Mono'; src: url(assets/plex-mono-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+
   *, *::before, *::after { box-sizing: border-box; }
   * { margin: 0; }
+  [hidden] { display: none !important; }
 
-  /* ── Tokens ─────────────────────────────────────────── */
+  /* ── Tokens ─────────────────────────────────────────────
+     Back is blue and lay is pink, as on the exchanges.
+     Green and red only ever mean money won or lost.
+     Every text colour is at least 4.5:1 on all three surfaces. */
   :root {
     --bg:      #0c0e0c;
     --panel:   #131612;
     --panel-2: #191d18;
     --rule:    #2a2f29;
-    --rule-2:  #1e231d;
+    --edge:    #626b5e;
+    --field:   #0c0e0c;
     --ink:     #ece9de;
-    --ink-2:   #9ba292;
-    --ink-3:   #6a7265;
+    --ink-2:   #adb4a4;
+    --ink-3:   #8d9587;
     --profit:  #7fe0a6;
-    --loss:    #ff7b68;
-    --fix:     #f2b45c;
-    --poly:    #b3a5ff;
-    --lay:     #6cb8ff;
+    --loss:    #ff8673;
+    --lock:    #f2b45c;
+    --poly:    #b9acff;
+    --back:    #82c4f7;
+    --lay:     #f7a1bd;
+    --ctl:     36px;
     --sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
     --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
     color-scheme: dark;
@@ -37,432 +68,534 @@
     --panel:   #fbfaf5;
     --panel-2: #ebe9df;
     --rule:    #d2cfc1;
-    --rule-2:  #e3e0d4;
+    --edge:    #868b7c;
+    --field:   #ffffff;
     --ink:     #1a1d18;
-    --ink-2:   #566051;
-    --ink-3:   #7e8575;
-    --profit:  #13744a;
-    --loss:    #bf3820;
-    --fix:     #9a5f00;
-    --poly:    #5a3fd0;
-    --lay:     #1c63ab;
+    --ink-2:   #4a5346;
+    --ink-3:   #5f6759;
+    --profit:  #0f6b43;
+    --loss:    #b03219;
+    --lock:    #855100;
+    --poly:    #5338c9;
+    --back:    #175a97;
+    --lay:     #a82456;
     color-scheme: light;
   }
 
   /* ── Base ───────────────────────────────────────────── */
-  html, body { height: 100%; }
   body {
-    background: var(--bg);
-    color: var(--ink);
-    font: 400 14px/1.45 var(--sans);
+    min-height: 100vh; min-height: 100dvh;
     display: flex; flex-direction: column;
-    -webkit-font-smoothing: antialiased;
+    background: var(--bg); color: var(--ink);
+    font: 500 14px/1.45 var(--sans);
+    -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
   }
-  .page { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 16px 24px; }
-  .muted { color: var(--ink-3); font-size: 12px; }
   button, select, input { font: inherit; color: inherit; }
-  button { cursor: pointer; }
-  button:disabled, select:disabled, input:disabled { cursor: not-allowed; opacity: .4; }
-  :focus-visible { outline: 2px solid var(--fix); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+  button, select { cursor: pointer; }
+  button, select, label { touch-action: manipulation; }
+  ::placeholder { color: var(--ink-3); opacity: 1; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .page {
+    flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 28px 16px 24px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 28px; align-content: start;
+  }
+  .page > * { grid-column: 1 / -1; min-width: 0; }
 
   /* ── Masthead: the locked profit is the hero ────────── */
-  .masthead {
-    display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: end;
-    padding-bottom: 22px; border-bottom: 1px solid var(--rule);
-  }
-  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-  .brand img { width: 44px; height: 44px; object-fit: contain; flex-shrink: 0; }
+  .page > .brand { grid-column: 1; grid-row: 1 / span 2; align-self: end; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .brand img { width: 35px; height: 52px; flex-shrink: 0; }
   .brand h1 { font: 800 30px/1 var(--sans); letter-spacing: -.025em; }
-  .brand p { margin-top: 6px; color: var(--ink-2); font-size: 14px; max-width: 42ch; }
+  .brand p { margin-top: 7px; color: var(--ink-2); text-wrap: balance; }
 
-  .hero-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+  .page > .status { grid-column: 2; grid-row: 1; justify-self: end; }
   .status {
-    font: 600 13px/1 var(--sans); padding: 7px 12px; border-radius: 999px;
-    border: 1px solid var(--rule); color: var(--ink-2);
+    padding: 7px 12px; border: 1px solid var(--edge); border-radius: 999px;
+    font: 600 13px/1.1 var(--sans); color: var(--ink-2);
   }
-  .status[data-state="arb"]  { color: var(--profit); border-color: color-mix(in oklab, var(--profit) 45%, transparent); }
-  .status[data-state="none"] { color: var(--loss);   border-color: color-mix(in oklab, var(--loss) 45%, transparent); }
+  .status[data-state="arb"]  { color: var(--profit); border-color: currentColor; }
+  .status[data-state="none"] { color: var(--loss);   border-color: currentColor; }
 
-  .hero { display: flex; align-items: stretch; }
-  .stat { padding: 0 24px; border-left: 1px solid var(--rule); }
+  .page > .hero { grid-column: 2; grid-row: 2; margin-top: 16px; }
+  .hero { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-content: end; }
+  .stat {
+    display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; align-items: baseline;
+    padding: 0 24px; border-left: 1px solid var(--rule);
+  }
   .stat:first-child { border-left: 0; padding-left: 0; }
   .stat:last-child { padding-right: 0; }
   .stat dt { font: 500 13px/1 var(--sans); color: var(--ink-3); }
-  .stat dd { margin-top: 10px; font: 600 26px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .stat.roi dd { font-size: 44px; letter-spacing: -.03em; }
-  .stat small { display: block; margin-top: 6px; font: 400 12px/1 var(--mono); color: var(--ink-3); }
-  .hero[data-state="arb"] .roi dd { color: var(--profit); }
+  .stat dd { font: 700 26px/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
+  .stat.roi dd { padding-top: 10px; font-size: 50px; font-weight: 800; letter-spacing: -.035em; }
+  .stat .alt { min-height: 20px; padding-top: 7px; font: 500 13px/1 var(--sans); letter-spacing: 0; color: var(--ink-3); }
+  .hero[data-state="arb"]  .roi dd { color: var(--profit); }
+  .hero[data-state="none"] .roi dd { color: var(--loss); }
 
-  /* ── Toolbar ────────────────────────────────────────── */
+  /* ── Controls ───────────────────────────────────────── */
   .toolbar {
-    display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: center;
-    padding: 16px 0; border-bottom: 1px solid var(--rule);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px;
+    margin-top: 20px; padding: 16px 0; border: solid var(--rule); border-width: 1px 0;
   }
-  .field { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .lbl { font: 500 13px var(--sans); color: var(--ink-2); }
-  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
-  .seg button {
-    background: transparent; border: 0; border-left: 1px solid var(--rule);
-    padding: 7px 13px; font: 500 13px var(--mono); color: var(--ink-2);
-  }
-  .seg button:first-child { border-left: 0; }
-  .seg button:hover { color: var(--ink); }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .field { display: flex; align-items: center; gap: 10px; }
+  .field.rate { margin-left: auto; }
+  .lbl { color: var(--ink-2); font-size: 13px; }
+  .src { color: var(--ink-3); font-size: 12px; }
+  .src.missing { color: var(--lock); }
 
   .input {
-    background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
-    padding: 7px 10px; font: 500 13px var(--mono); color: var(--ink);
-    min-width: 0; transition: border-color .12s;
+    width: 100%; height: var(--ctl); padding: 0 10px; min-width: 0;
+    background: var(--field); border: 1px solid var(--edge); border-radius: 8px;
+    font: 500 14px var(--mono);
   }
-  .input:hover { border-color: var(--ink-3); }
-  .input:focus { outline: none; border-color: var(--fix); }
-  .input:focus-visible { outline: 2px solid var(--fix); outline-offset: 1px; }
-  .input.num-in { text-align: right; }
-  .w-sm { width: 84px; }
-  .w-md { width: 112px; }
-  .w-odds { width: 96px; text-align: center; }
-  .w-stake { width: 128px; text-align: right; }
-  select.input { font-family: var(--sans); font-size: 13px; padding-right: 8px; }
+  .input:focus-visible { outline-offset: -1px; }
+  .input[aria-invalid="true"] { border-color: var(--loss); }
+  select.input { padding: 0 6px; font-family: var(--sans); text-overflow: ellipsis; }
+  #market { width: auto; }
+  #rate { width: 92px; }
+
+  .seg { display: inline-flex; background: var(--field); border: 1px solid var(--edge); border-radius: 8px; }
+  .seg label { position: relative; flex: 1; }
+  .seg label + label { border-left: 1px solid var(--edge); }
+  .seg label:focus-within { z-index: 1; }
+  .seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .seg span {
+    display: grid; place-items: center; height: calc(var(--ctl) - 2px); padding: 0 12px;
+    font: 600 13px/1 var(--sans); color: var(--ink-2); -webkit-user-select: none; user-select: none;
+  }
+  .seg label:first-child span { border-radius: 7px 0 0 7px; }
+  .seg label:last-child span  { border-radius: 0 7px 7px 0; }
+  .seg input:checked + span { background: var(--ink); color: var(--bg); }
+  .seg input[value="back"]:checked + span { background: color-mix(in oklab, var(--back) 15%, transparent); color: var(--back); }
+  .seg input[value="lay"]:checked + span  { background: color-mix(in oklab, var(--lay) 15%, transparent);  color: var(--lay); }
+  .seg input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* Stake: currency, amount and lock are one control */
+  .money { display: flex; height: var(--ctl); background: var(--field); border: 1px solid var(--edge); border-radius: 8px; }
+  .money input {
+    flex: 1; min-width: 0; width: 0; padding: 0 8px; background: none; border: 0; outline: none;
+    font: 600 14px var(--mono); text-align: right;
+  }
+  .money button {
+    flex-shrink: 0; display: grid; place-items: center; min-width: 38px; padding: 0 8px;
+    background: none; border: 0; border-radius: 7px; font: 600 12px/1 var(--sans); color: var(--ink-2);
+  }
+  .money button:first-child { border-right: 1px solid var(--rule); border-radius: 7px 0 0 7px; }
+  .money button:last-child  { border-left: 1px solid var(--rule); border-radius: 0 7px 7px 0; }
+  .money svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .money .shut, .money [aria-pressed="true"] .open { display: none; }
+  .money [aria-pressed="true"] .shut { display: inline; }
+  .money:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: -1px; }
+  .money.typed input, .money.locked [aria-pressed="true"] { color: var(--lock); }
+  .money.locked { border-color: var(--lock); }
 
   .btn {
-    background: transparent; border: 1px solid var(--rule); border-radius: 8px;
-    padding: 9px 14px; font: 600 13px/1 var(--sans); color: var(--ink);
-    transition: border-color .12s, background .12s;
+    height: var(--ctl); padding: 0 14px; background: none; border: 1px solid var(--edge); border-radius: 8px;
+    font: 600 13px/1 var(--sans);
   }
-  .btn:hover { border-color: var(--ink-3); }
-  .btn[aria-pressed="true"] { border-color: var(--ink); background: var(--panel-2); }
+  .btn[aria-pressed="true"] { background: var(--panel-2); border-color: var(--ink); }
   .btn.solid { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-  .btn.solid:hover { opacity: .88; }
   .link {
-    background: none; border: 0; padding: 0; color: var(--fix);
-    font: 600 12px var(--sans); text-decoration: underline; text-underline-offset: 3px;
+    padding: 4px 0; background: none; border: 0; color: var(--ink);
+    font: 600 13px/1.2 var(--sans); text-decoration: underline; text-underline-offset: 3px;
   }
 
-  .warn {
-    margin-top: 12px; padding: 9px 12px; border-radius: 8px;
-    border: 1px solid color-mix(in oklab, var(--fix) 45%, transparent);
-    color: var(--fix); font-size: 13px;
+  @media (hover: hover) {
+    .input:hover, .money:hover, .btn:hover { border-color: var(--ink-2); }
+    .money.locked:hover { border-color: var(--lock); }
+    .money button:hover, .seg label:hover span, .foot a:hover { color: var(--ink); }
+    .seg label:hover input:checked + span { color: var(--bg); }
+    .seg label:hover input[value="back"]:checked + span { color: var(--back); }
+    .seg label:hover input[value="lay"]:checked + span { color: var(--lay); }
+    .btn.solid:hover { opacity: .88; }
   }
 
-  /* ── Ledger table ───────────────────────────────────── */
-  .grid-wrap {
-    margin-top: 18px; background: var(--panel); border: 1px solid var(--rule);
-    border-radius: 12px; overflow-x: auto;
-  }
-  table { width: 100%; min-width: 980px; border-collapse: collapse; }
-  th {
-    text-align: left; padding: 13px 10px; font: 500 13px/1.2 var(--sans); color: var(--ink-3);
-    border-bottom: 1px solid var(--rule); white-space: nowrap;
-  }
-  th.poly { color: var(--poly); }
-  td { padding: 10px; border-bottom: 1px solid var(--rule-2); vertical-align: middle; }
-  tbody tr:last-child td { border-bottom: 0; }
-  tbody tr:hover td { background: color-mix(in oklab, var(--ink) 2.5%, transparent); }
-  tr.is-lay > td:first-child { box-shadow: inset 3px 0 0 var(--lay); }
-  .c   { text-align: center; }
-  .r   { text-align: right; }
-  .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-  .poly-col { color: var(--poly); }
-  .idx { font: 500 12px var(--mono); color: var(--ink-3); }
+  /* ── Ledger ─────────────────────────────────────────── */
+  .ledger { margin-top: 18px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { padding: 12px 10px; text-align: left; vertical-align: top; }
+  th:first-child, td:first-child { padding-left: 16px; }
+  th:last-child, td:last-child { padding-right: 16px; }
+  thead th { font: 500 13px/1.2 var(--sans); color: var(--ink-3); border-bottom: 1px solid var(--rule); }
+  tbody tr + tr > * { border-top: 1px solid var(--rule); }
 
-  .side {
-    width: 66px; padding: 7px 0; border-radius: 6px; background: transparent;
-    font: 700 12px/1 var(--sans); border: 1px solid var(--rule);
-  }
-  .side.back { color: var(--profit); border-color: color-mix(in oklab, var(--profit) 40%, transparent); }
-  .side.lay  { color: var(--lay);    border-color: color-mix(in oklab, var(--lay) 45%, transparent); }
-  .side:hover { background: var(--panel-2); }
+  thead .name    { width: 80px; }
+  thead .side    { width: 106px; }
+  thead .odds    { width: 106px; }
+  thead .implied { width: 70px; }
+  thead .comm    { width: 76px; }
+  thead .net     { width: 76px; }
+  thead .poly    { width: 130px; }
+  thead .stake   { width: 192px; }
+  thead .pnl     { width: 128px; }
+  .implied, .net, .pnl { text-align: right; }
+  table:not(.show-comm) :is(.comm, .net) { display: none; }
 
-  .cur {
-    padding: 6px 8px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--rule);
-    font: 600 12px/1 var(--mono); color: var(--ink-2); min-width: 74px;
-  }
-  .cur:hover { color: var(--ink); border-color: var(--ink-3); }
+  tbody .name { font: 700 15px/var(--ctl) var(--sans); white-space: nowrap; }
+  tbody :is(.implied, .net) { font: 500 14px/var(--ctl) var(--mono); }
+  .pnl b { display: block; font: 600 15px/var(--ctl) var(--mono); white-space: nowrap; }
+  .win  { color: var(--profit); }
+  .lose { color: var(--loss); }
+  .side .seg { display: flex; }
+  .side .seg span { padding: 0 6px; }
 
-  .lock {
-    padding: 6px 9px; border-radius: 6px; background: transparent; border: 1px solid var(--rule);
-    font: 600 12px/1 var(--sans); color: var(--ink-2); min-width: 62px;
-  }
-  .lock:hover { border-color: var(--fix); color: var(--fix); }
-  .lock[aria-pressed="true"] { background: color-mix(in oklab, var(--fix) 14%, transparent); border-color: var(--fix); color: var(--fix); }
+  .hint { display: block; margin-top: 5px; font: 500 12px/1.45 var(--sans); color: var(--ink-3); white-space: pre-line; }
+  .hint:empty { display: none; }
+  .stake .hint { padding-right: 47px; text-align: right; }
+  .poly .hint { color: var(--poly); }
+  .name .hint { margin-top: -4px; color: var(--lay); }
 
-  .stake-cell { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-  .stake-in.locked { border-color: var(--fix); color: var(--fix); }
-  .hint { font: 400 11px/1.3 var(--mono); color: var(--ink-3); white-space: nowrap; }
-  .hint.lay { color: var(--lay); }
-  .pos { color: var(--profit); font-weight: 600; }
-  .neg { color: var(--loss);   font-weight: 600; }
+  tfoot > tr > * { background: var(--panel-2); border-top: 1px solid var(--rule); }
+  tfoot th { font: 500 13px/var(--ctl) var(--sans); color: var(--ink-2); text-align: right; }
+  tfoot tr > :first-child { border-radius: 0 0 0 11px; }
+  tfoot tr > :last-child  { border-radius: 0 0 11px 0; }
+  tfoot .money input { padding-right: 46px; }
 
-  tfoot td { background: var(--panel-2); border-top: 1px solid var(--rule); border-bottom: 0; padding: 12px 10px; }
-  tfoot .lab { font: 500 13px var(--sans); color: var(--ink-2); }
-
-  /* ── Actions & footer ───────────────────────────────── */
-  .actions {
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-    gap: 12px; margin-top: 18px;
+  /* ── Below the ledger ───────────────────────────────── */
+  .note { margin-top: 12px; color: var(--ink-3); font-size: 13px; }
+  .note a { color: var(--ink-2); }
+  .notice {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 12px; padding: 9px 14px;
+    border: 1px solid var(--lock); border-radius: 8px; font-size: 13px;
   }
-  .actions .group { display: flex; gap: 10px; flex-wrap: wrap; }
-  .foot {
-    border-top: 1px solid var(--rule); padding: 16px; text-align: center;
-    color: var(--ink-3); font-size: 12px;
-  }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .actions [data-act="theme"] { margin-left: auto; }
+  .foot { padding: 16px; border-top: 1px solid var(--rule); text-align: center; color: var(--ink-3); font-size: 12px; }
   .foot a { color: var(--ink-2); text-decoration: none; font-weight: 600; }
-  .foot a:hover { color: var(--ink); }
 
-  /* ── Small screens: ledger rows become cards ────────── */
-  @media (max-width: 860px) {
-    .masthead { grid-template-columns: 1fr; gap: 18px; }
-    .hero-wrap { align-items: stretch; }
-    .hero { justify-content: space-between; }
+  /* ── Below 1000px every outcome is a card and the result sticks to the top.
+     Touch controls are bigger, so there the table needs 1140px ── */
+  @media (max-width: 999px), (pointer: coarse) {
+    :root { --ctl: 44px; }
+    .input, .money input { font-size: 16px; }  /* under 16px, iOS zooms the page on focus */
+  }
+  @media (max-width: 999px), (pointer: coarse) and (max-width: 1139px) {
+    html { scroll-padding-top: 100px; }   /* keeps the focused field clear of the sticky result */
+    .page { display: block; padding: 18px 14px 24px; }
+    .page > .status { width: fit-content; justify-self: start; margin-top: 14px; }
+    .hero {
+      position: sticky; top: 0; z-index: 2; margin: 6px -14px 0; padding: 10px 14px;
+      justify-content: start;
+      background: var(--bg); border-bottom: 1px solid var(--rule);
+    }
     .stat { padding: 0 14px; }
-    .stat:first-child { padding-left: 0; }
-    .stat:last-child { padding-right: 0; }
+    .stat dt { font-size: 12px; }
     .stat dd { font-size: 19px; }
-    .stat.roi dd { font-size: 30px; }
-    .toolbar { gap: 12px 16px; }
+    .stat.roi dd { padding-top: 6px; font-size: 32px; }
+    .stat .alt { font-size: 12px; }
+    .toolbar { margin-top: 0; padding: 14px 0; border-width: 0; }
+    .field.rate { margin-left: 0; }
 
-    .grid-wrap { overflow: visible; background: none; border: 0; }
-    table, tbody, tfoot { display: block; min-width: 0; }
+    .ledger { margin-top: 0; background: none; border: 0; }
+    table, tfoot { display: block; }
     thead { display: none; }
+    tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
     tbody tr {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px;
-      background: var(--panel); border: 1px solid var(--rule); border-radius: 12px;
-      padding: 14px; margin-bottom: 12px; position: relative;
+      display: grid; grid-template-columns: 5fr 7fr; column-gap: 12px; align-content: start;
+      grid-template-areas: "name side" "odds stake" "implied stake" "poly pnl";
+      padding: 10px 14px 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px;
     }
-    tbody tr:hover td { background: none; }
-    tr.is-lay { border-left: 3px solid var(--lay); }
-    tr.is-lay > td:first-child { box-shadow: none; }
-    td {
-      display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-      padding: 0; border: 0; text-align: left !important; min-width: 0;
-    }
-    td::before {
-      content: attr(data-label); font: 500 12px var(--sans); color: var(--ink-3);
-    }
-    td.idx-cell { position: absolute; top: 12px; right: 14px; flex-direction: row; }
-    td.idx-cell::before { content: none; }
-    td.span2 { grid-column: 1 / -1; }
-    td input.input, td select.input { width: 100%; }
-    td .hint { white-space: normal; }
-    .stake-cell { align-items: stretch; width: 100%; }
-    .stake-cell .w-stake { width: 100%; text-align: right; }
-    .stake-cell .hint { text-align: right; }
+    .show-comm tbody tr { grid-template-areas: "name side" "odds stake" "implied stake" "comm net" "poly pnl"; }
+    tbody tr > *, tbody tr + tr > *, .ledger .hint { padding: 0 !important; border: 0; text-align: left; }
+    .implied, .net, .pnl { text-align: left; }
+    .name { grid-area: name; } .side { grid-area: side; } .odds { grid-area: odds; } .implied { grid-area: implied; }
+    .comm { grid-area: comm; } .net { grid-area: net; } .poly { grid-area: poly; } .stake { grid-area: stake; } .pnl { grid-area: pnl; }
 
-    tfoot tr {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      background: var(--panel-2); border: 1px solid var(--rule); border-radius: 12px; padding: 14px;
-    }
-    tfoot td { display: block; background: none; border: 0; padding: 0; }
-    tfoot td:empty { display: none; }
-    tfoot td[colspan] { width: 100%; }
+    tbody .name { display: flex; align-items: baseline; gap: 8px; font-size: 18px; }
+    .name .hint { margin: 0; }
+    .side { justify-self: end; width: 124px; }
+    td[data-label] { margin-top: 10px; }
+    td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 6px; font: 500 12px/1 var(--sans); color: var(--ink-3); }
+    tbody .implied { margin-top: 5px; font: 500 12px/1.45 var(--sans); color: var(--ink-3); }
+    .odds:has(.hint:not(:empty)) + .implied { margin-top: 0; }
+    .implied::after { content: " implied"; }
+    .implied:empty::after { content: none; }
+    .pnl b { line-height: 28px; font-size: 18px; }
+    .pnl .hint { margin-top: 0; }
+
+    tfoot tr { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 14px; background: var(--panel-2); border: 1px solid var(--rule); border-radius: 12px; }
+    tfoot tr > * { padding: 0 !important; border: 0; background: none; }
+    tfoot th { flex: 1; text-align: left; line-height: 1.3; }
+    tfoot .stake { width: 190px; }
+    tfoot .money input { padding-right: 12px; }
+    tfoot .pnl { display: none; }
   }
   @media (max-width: 560px) {
-    .masthead { padding-bottom: 16px; }
-    .brand h1 { font-size: 24px; }
+    .brand { gap: 12px; }
+    .brand h1 { font-size: 25px; }
     .brand p { font-size: 13px; }
-    .stat dd { font-size: 17px; }
-    .stat.roi dd { font-size: 26px; }
-    .stat dt { font-size: 12px; }
-    .stat small { font-size: 11px; }
-    .stat { padding: 0 10px; }
-    .toolbar .field { width: 100%; }
-    .toolbar .field > .btn { width: 100%; }
-    .w-md { width: 100%; }
-    .actions .group { width: 100%; }
-    .actions .btn { flex: 1; }
+    .hero { justify-content: space-between; }
+    .stat { padding: 0 8px; }
+    .stat dd { font-size: clamp(15px, 4.8vw, 19px); }
+    .stat.roi dd { font-size: clamp(22px, 7.6vw, 32px); }
+    .toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+    .toolbar > .btn { margin-top: 18px; }
+    .field { flex-wrap: wrap; gap: 6px; }
+    .field .lbl { width: 100%; font-size: 12px; line-height: 1; }
+    .seg, #market, #rate { width: 100%; }
+    .seg span { padding: 0; }
+    .link { padding: 0; }
+    .money button { min-width: 36px; padding: 0 6px; }
+    .money input { padding: 0 6px; }
+  }
+  @media (max-width: 359px) {
+    .stat:last-child { display: none; }   /* the total is also in the ledger */
+    tbody tr { grid-template-columns: 4fr 7fr; column-gap: 10px; padding-inline: 10px; }
+  }
+  @media (forced-colors: active) {   /* high contrast drops the fills that mark a choice */
+    .seg input:checked + span { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .input, .money, .btn, .seg span { transition: border-color .12s, background-color .12s, color .12s; }
   }
 </style>
 </head>
 <body>
-<div class="page">
+<main class="page">
 
-  <header class="masthead">
-    <div class="brand">
-      <img src="logo.png" alt="" width="44" height="44">
-      <div>
-        <h1>Surebet calculator</h1>
-        <p>Stakes that lock the same profit whichever outcome lands.</p>
-      </div>
-    </div>
-
-    <div class="hero-wrap">
-      <div class="status" id="status" data-state="idle" role="status" aria-live="polite">Enter odds to start</div>
-      <dl class="hero" id="hero">
-        <div class="stat roi"><dt>ROI</dt><dd id="roi">—</dd></div>
-        <div class="stat"><dt>Guaranteed profit</dt><dd id="profit">—</dd><small id="profit-sub"></small></div>
-        <div class="stat"><dt>Total stake</dt><dd id="total">—</dd></div>
-      </dl>
+  <header class="brand">
+    <img src="assets/logo.webp" alt="" width="35" height="52">
+    <div>
+      <h1>Surebet calculator</h1>
+      <p>Lock the same profit whichever outcome lands.</p>
     </div>
   </header>
 
+  <p class="status" id="status" role="status"></p>
+
+  <dl class="hero" id="hero">
+    <div class="stat roi"><dt>ROI</dt><dd id="roi">—</dd></div>
+    <div class="stat"><dt id="profit-label">Guaranteed profit</dt><dd id="profit">—</dd><dd class="alt" id="profit-alt"></dd></div>
+    <div class="stat"><dt>Total stake</dt><dd id="outlay">—</dd><dd class="alt" id="outlay-alt"></dd></div>
+  </dl>
+
   <section class="toolbar" aria-label="Market settings">
     <div class="field">
-      <span class="lbl" id="outs-lbl">Outcomes</span>
-      <div class="seg" id="outs" role="group" aria-labelledby="outs-lbl"></div>
+      <span class="lbl" id="outs-label">Outcomes</span>
+      <div class="seg" id="outs" role="radiogroup" aria-labelledby="outs-label">
+        <label><input type="radio" name="outs" data-f="outs" value="2"><span>2</span></label>
+        <label><input type="radio" name="outs" data-f="outs" value="3"><span>3</span></label>
+        <label><input type="radio" name="outs" data-f="outs" value="4"><span>4</span></label>
+        <label><input type="radio" name="outs" data-f="outs" value="5"><span>5</span></label>
+        <label><input type="radio" name="outs" data-f="outs" value="6"><span>6</span></label>
+      </div>
     </div>
     <div class="field">
-      <label class="lbl" for="fork">Market</label>
-      <select class="input" id="fork" data-key="fork"></select>
+      <label class="lbl" for="market">Market</label>
+      <select class="input" id="market" data-f="market"></select>
     </div>
-    <div class="field">
-      <button class="btn" id="comm" type="button" data-act="comm" aria-pressed="false">Commissions</button>
-    </div>
-    <div class="field">
+    <button class="btn" id="comm" type="button" data-act="comm" aria-pressed="false">Commissions</button>
+    <div class="field rate">
       <label class="lbl" for="rate">BRL per USD</label>
-      <input class="input w-md" id="rate" data-key="rate" data-in="rate" type="text" inputmode="decimal" placeholder="loading…" autocomplete="off">
-      <span class="muted" id="rate-src"></span>
-      <button class="link" id="rate-live" data-act="rate-live" type="button" hidden>Use live rate</button>
+      <input class="input" id="rate" data-f="rate" type="text" inputmode="decimal" autocomplete="off" aria-describedby="rate-src">
+      <span class="src" id="rate-src"></span>
+      <button class="link" id="rate-live" type="button" data-act="rate-live" hidden>Use live rate</button>
     </div>
   </section>
 
-  <p class="warn" id="warn" hidden></p>
-
-  <div class="grid-wrap">
-    <table>
-      <thead id="thead"></thead>
-      <tbody id="tbody"></tbody>
-      <tfoot id="tfoot"></tfoot>
+  <div class="ledger">
+    <table id="table" aria-label="Stakes by outcome">
+      <thead>
+        <tr>
+          <th class="name" scope="col">Outcome</th>
+          <th class="side" scope="col">Side</th>
+          <th class="odds" scope="col">Odds or price</th>
+          <th class="implied" scope="col">Implied</th>
+          <th class="comm" scope="col">Comm&nbsp;%</th>
+          <th class="net" scope="col">Net odds</th>
+          <th class="poly" scope="col">Polymarket fee</th>
+          <th class="stake" scope="col">Stake</th>
+          <th class="pnl" scope="col">Profit if it hits</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" id="total-label"><label for="total">Total stake</label></th>
+          <td class="stake">
+            <div class="money">
+              <button type="button" id="base" data-act="base"></button>
+              <input id="total" data-f="total" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off">
+            </div>
+          </td>
+          <td class="pnl"><b id="foot-pnl"></b></td>
+        </tr>
+      </tfoot>
     </table>
   </div>
 
-  <div class="actions">
-    <div class="group">
-      <button class="btn" type="button" data-act="reset">Reset</button>
-    </div>
-    <div class="group">
-      <button class="btn" id="theme" type="button" data-act="theme">Light theme</button>
-      <button class="btn solid" id="share" type="button" data-act="share">Share odds</button>
-    </div>
+  <p class="note" id="poly-note" hidden>
+    Polymarket taker fees as published on <span id="poly-date"></span>. Limit orders that wait on the book pay none.
+    <a href="https://docs.polymarket.com/trading/fees" target="_blank" rel="noopener">Fee schedule</a>
+  </p>
+  <div class="notice" id="notice" role="status" hidden>
+    <span id="notice-text"></span>
+    <button class="link" id="notice-act" type="button"></button>
   </div>
 
-</div>
+  <div class="actions">
+    <button class="btn" type="button" data-act="reset">Reset</button>
+    <button class="btn" type="button" data-act="theme" id="theme">Light theme</button>
+    <button class="btn solid" type="button" data-act="share" id="share" aria-live="polite">Share odds</button>
+  </div>
+
+  <noscript><p class="note">This calculator needs JavaScript turned on.</p></noscript>
+</main>
 
 <footer class="foot">© 2026 · built by <a href="https://x.com/juronegativo" target="_blank" rel="noopener">nagato</a></footer>
 
-<script>
+<template id="row">
+  <tr>
+    <th class="name" scope="row"><span data-el="name"></span><span class="hint" data-el="target"></span></th>
+    <td class="side">
+      <div class="seg" role="radiogroup" data-el="sides">
+        <label><input type="radio" data-f="side" data-el="back" value="back"><span>Back</span></label>
+        <label><input type="radio" data-f="side" data-el="lay" value="lay"><span>Lay</span></label>
+      </div>
+    </td>
+    <td class="odds" data-label="Odds or price">
+      <input class="input" data-f="odds" data-el="odds" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off">
+      <span class="hint" data-el="oddsHint"></span>
+    </td>
+    <td class="implied" data-el="implied"></td>
+    <td class="comm" data-label="Commission %">
+      <input class="input" data-f="comm" data-el="comm" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off">
+    </td>
+    <td class="net" data-label="Net odds"><span data-el="net"></span></td>
+    <td class="poly" data-label="Polymarket fee">
+      <select class="input" data-f="cat" data-el="cat"><option value="">None</option></select>
+      <span class="hint" data-el="order"></span>
+    </td>
+    <td class="stake" data-label="Stake">
+      <div class="money" data-el="money">
+        <button type="button" data-act="cur" data-el="cur"></button>
+        <input data-f="stake" data-el="stake" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off">
+        <button type="button" data-act="lock" data-el="lock">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="3" y="7" width="10" height="7" rx="1.5"/>
+            <path class="shut" d="M5 7V5a3 3 0 0 1 6 0v2"/>
+            <path class="open" d="M5 7V4.5a3 3 0 0 1 5.8-1"/>
+          </svg>
+        </button>
+      </div>
+      <span class="hint" data-el="stakeHint"></span>
+    </td>
+    <td class="pnl" data-label="Profit if it hits"><b data-el="pnl"></b><span class="hint" data-el="pnlAlt"></span></td>
+  </tr>
+</template>
+
+<script id="engine">
 // ═══════════════════════════════════════════════════════
-//  POLYMARKET TAKER FEES
-//  Source: docs.polymarket.com/trading/fees
-//  fee = C × feeRate × p × (1 − p)   (C = shares, p = price)
-//  Per the Market Details schedule the exponent is 1.
-//  Makers pay no fee. Geopolitics markets are fee-free.
+//  ENGINE: pure maths, no DOM.
+//  tests/engine.test.mjs runs this block on its own:  node --test
 // ═══════════════════════════════════════════════════════
+
+// Polymarket taker fee = shares × rate × p × (1 − p), p being the share price.
+// It is charged on top of the order. Makers pay nothing.
+// Source: https://docs.polymarket.com/trading/fees  (update the date with the rates)
+const POLY_DATE = "26 Dec 2026";
 const POLY = {
-  "Crypto":          0.07,
   "Sports":          0.05,
-  "Economics":       0.05,
-  "Culture":         0.05,
-  "Weather":         0.05,
+  "Elections":       0.05,
+  "Finance":         0.05,
+  "Tech":            0.05,
+  "Combos":          0.05,
+  "BTC 5m and 15m":  0.05,
   "Other / General": 0.05,
-  "Finance":         0.04,
-  "Politics":        0.04,
-  "Mentions":        0.04,
-  "Tech":            0.04,
+  "Crypto":          0.01,
+  "Politics":        0.01,
+  "Economics":       0.01,
+  "Culture":         0.01,
+  "Weather":         0.01,
+  "Mentions":        0.01,
   "Geopolitics":     0,
 };
-const CATS = Object.keys(POLY);
 
-const FORKS = {
+// names:   what each row covers
+// lay:     row that starts as a lay when the market is picked
+// against: what a lay row lays, when it is not simply the other row
+// refund:  rows whose stake comes back if the draw (row 2) lands
+const MARKETS = {
   2: [
-    { id: "1-2",  label: "1 — 2" },
-    { id: "1-X2", label: "1 — X2" },
-    { id: "1X-2", label: "1X — 2" },
-    { id: "AH",   label: "AH1 — AH2" },
-    { id: "OU",   label: "Over — Under" },
+    { id: "1-2",  names: ["1", "2"] },
+    { id: "1-X2", names: ["1", "X2"], lay: 1 },
+    { id: "1X-2", names: ["1X", "2"], lay: 0 },
+    { id: "12-X", names: ["12", "X"], lay: 0 },
+    { id: "AH",   names: ["AH1", "AH2"] },
+    { id: "OU",   names: ["Over", "Under"] },
   ],
   3: [
-    { id: "1-X-2",  label: "1 — X — 2" },
-    { id: "3corr",  label: "3 corners" },
-    { id: "DNB+D",  label: "DNB + Draw" },
+    { id: "1-X-2",    names: ["1", "X", "2"],       against: ["X2", "12", "1X"] },
+    { id: "3corr",    names: ["1", "2", "3"], label: "3 corners" },
+    { id: "DNB+D",    names: ["DNB1", "X", "DNB2"], against: ["DNB2", "12", "DNB1"], refund: [0, 2] },
+    { id: "DNB1-X-2", names: ["DNB1", "X", "2"],    against: ["DNB2", "12", "1X"],   refund: [0] },
+    { id: "1-X-DNB2", names: ["1", "X", "DNB2"],    against: ["X2", "12", "DNB1"],   refund: [2] },
   ],
-  N: [{ id: "multi", label: "Multi-way" }],
 };
-const forksFor = n => n === 2 ? FORKS[2] : n === 3 ? FORKS[3] : FORKS.N;
+const MULTI = [{ id: "multi", names: ["1", "2", "3", "4", "5", "6"], label: "Multi-way" }];
+const marketsFor = n => MARKETS[n] ?? MULTI;
+const marketOf   = S => marketsFor(S.n).find(m => m.id === S.market) ?? marketsFor(S.n)[0];
 
-// ═══════════════════════════════════════════════════════
-//  STATE
-// ═══════════════════════════════════════════════════════
-const S = {
-  n: 2,
-  fork: "1-2",
-  showComm: false,
-  rows: [],
-  nextId: 1,
-  total: null,      // USD total stake override (null = 100)
-  totalRaw: "",     // what the user typed in the total box
-  customRate: null, // user-typed BRL per USD (overrides live)
-  rateRaw: "",
-  liveRate: null,
-  liveSrc: "",
-};
-
-function mk(id, odds = "2") {
-  return { id, odds, comm: "0", bt: "back", poly: false, cat: "Sports",
-           cur: "USD", fixed: false, fixedVal: "", manual: null };
-}
-
-// ═══════════════════════════════════════════════════════
-//  HELPERS
-// ═══════════════════════════════════════════════════════
-const num   = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
-const clean = v => String(v ?? "").replace(/[^0-9.,]/g, "").slice(0, 12);
-const esc   = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const money = v => (v < -0.005 ? "−" : "") + Math.abs(v).toFixed(2);
-const signed = (v, s) => (v < -0.005 ? "−" : "+") + s + Math.abs(v).toFixed(2);
-const sym   = c => c === "BRL" ? "R$" : "$";
-const rate  = () => S.customRate ?? S.liveRate;
-
-// Convert a USD amount into the display currency (null if no rate for BRL)
-const toDisp = (usd, cur) => cur === "BRL" ? (rate() ? usd * rate() : null) : usd;
-// Convert a display amount into USD (BRL without a rate is taken as-is)
-const toUsd  = (v, cur)   => cur === "BRL" ? (rate() ? v / rate() : v) : v;
-
-function convertStr(str, from, to) {
-  const v = num(str);
-  if (!Number.isFinite(v)) return str;
-  const d = toDisp(toUsd(v, from), to);
-  return d === null ? str : d.toFixed(2);
-}
-
-// ═══════════════════════════════════════════════════════
-//  MATH
-// ═══════════════════════════════════════════════════════
 /**
- * Each row is one outcome. Per unit of stake, a row's P&L is:
- *
- *   Back @ raw odds, commission c on winnings:
- *     own outcome   → net − 1          (net = 1 + (eff − 1)(1 − c))
- *     other outcome → −1
- *     eff = 1 / (p(1 + f(1 − p)))      where p = 1/raw, f = Polymarket feeRate
- *
- *   Lay @ raw odds L, commission c on winnings:
- *     own outcome   → −(L − 1)         (liability)
- *     other outcome → 1 − c            (net winnings)
- *
- * Stakes are solved so that P&L is equal on every outcome:
- *   A·x = G·1  plus one normalisation (total stake, or a locked stake).
+ * Reads a number typed the Brazilian or the American way:
+ * 1.234,56 · 1,234.56 · 1234,56 · 1234.56 are all 1234.56.
+ * "1.500" is ambiguous: 1500 in a money field, 1.5 anywhere else.
+ */
+function num(v, money = false) {
+  let s = String(v ?? "").trim();
+  const grouped = /^[1-9]\d{0,2}([.,])\d{3}(?:\1\d{3})*(?:(?!\1)[.,]\d*)?$/.exec(s);
+  if (grouped && (money || s.replace(/\d/g, "").length > 1)) s = s.split(grouped[1]).join("");
+  s = s.replace(",", ".");
+  return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
+}
+
+/** Decimal odds (2.10), or a share price written 0.47, 47c, 47¢ or 47%. NaN when it is neither. */
+function toOdds(v) {
+  const s = String(v ?? "").trim();
+  const cents = /[c¢%]$/i.test(s);
+  const n = cents ? num(s.slice(0, -1)) / 100 : num(s);
+  if (n > 0 && n < 1) return 1 / n;
+  return n > 1 && !cents ? n : NaN;
+}
+
+const blankRow = () => ({
+  odds: "2",
+  side: "back",   // "back" | "lay"
+  comm: "0",      // % of winnings
+  cat: "",        // Polymarket category, "" = not a Polymarket taker order
+  cur: "USD",     // "USD" | "BRL"
+  stake: null,    // typed by the user, null = worked out
+});
+const blank = () => ({
+  n: 2,
+  market: "1-2",
+  rows: Array.from({ length: 6 }, blankRow),  // all six are kept, the first n are in play
+  lock: -1,         // row whose stake is locked
+  total: null,      // null = 100
+  base: "USD",      // currency of the total and of the headline numbers
+  rate: "",         // typed BRL per USD, "" = live
+  showComm: false,
+});
+
+/**
+ * One unit of stake wins `win` when the bet comes in and loses `risk` when it does not.
+ *   back: win = (odds after fees − 1) × (1 − commission),  risk = 1
+ *   lay:  win = 1 − commission,  risk = odds − 1   (stake = backer's stake, risk = liability)
  */
 function legOf(r) {
-  const raw = num(r.odds);
-  if (!(raw > 1)) return null;
-  const c = (num(r.comm) || 0) / 100;
-
-  if (r.bt === "lay") {
-    return { lay: true, raw, c, own: -(raw - 1), other: 1 - c, net: null, cost: 1 / raw, price: 1 / raw };
-  }
-
-  const price = 1 / raw;
-  const fee   = r.poly ? (POLY[r.cat] ?? 0) : 0;
-  const cost  = price * (1 + fee * (1 - price));  // cash per $1 payout, incl. taker fee
-  const eff   = 1 / cost;
-  const net   = 1 + (eff - 1) * (1 - c);
-  if (!(net > 1)) return null;
-  return { lay: false, raw, c, own: net - 1, other: -1, net, cost, price, fee };
+  const odds = toOdds(r.odds), c = (num(r.comm) || 0) / 100;
+  if (!(odds > 1) || c >= 1) return null;
+  if (r.side === "lay") return { odds, win: 1 - c, risk: odds - 1, net: 1 + (1 - c) / (odds - 1), fee: 0 };
+  const price = 1 / odds;
+  const fee  = r.cat ? POLY[r.cat] * (1 - price) : 0;   // as a share of the order
+  const cost = price * (1 + fee);                       // paid per $1 of payout
+  const win  = (1 / cost - 1) * (1 - c);
+  return { odds, win, risk: 1, net: 1 + win, fee, cost };
 }
 
-function solveLinear(M, N) {
-  // Gauss-Jordan with partial pivoting. M is N rows × (N+1) cols; last col is RHS.
+/** Gauss-Jordan with partial pivoting on N rows × (N+1) columns, the last one being the RHS. */
+function solveLinear(M) {
+  const N = M.length;
   for (let c = 0; c < N; c++) {
     let p = c;
     for (let r = c + 1; r < N; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
@@ -471,526 +604,502 @@ function solveLinear(M, N) {
     const d = M[c][c];
     for (let k = c; k <= N; k++) M[c][k] /= d;
     for (let r = 0; r < N; r++) {
-      if (r === c || M[r][c] === 0) continue;
       const f = M[r][c];
+      if (r === c || f === 0) continue;
       for (let k = c; k <= N; k++) M[r][k] -= f * M[c][k];
     }
   }
   return M.map(r => r[N]);
 }
 
-function model() {
-  const n = S.rows.length;
-  const legs = S.rows.map(legOf);
-  if (legs.some(l => !l)) return { ok: false, legs, reason: "odds" };
+/**
+ * Splits the stakes so that every outcome returns the same profit G.
+ *
+ * Each row covers one outcome. A back covers it by betting on it, a lay by laying the
+ * opposite side: in "1 — X2", the X2 row is a lay on 1. So any row pays when its own
+ * outcome lands. The exception is a book of three or more outcomes where every row is a
+ * lay: there each one lays its own outcome ("lay the field") and pays when it does not land.
+ *
+ * Unknowns are the stakes and G. The last equation sets the money at risk to the total,
+ * or one stake to its locked amount. A lay puts its liability at risk, not its stake.
+ *
+ * Amounts are in S.base. `rate` is BRL per USD, only needed when currencies are mixed.
+ */
+function solve(S, rate) {
+  const n = S.n, rows = S.rows.slice(0, n), legs = rows.map(legOf);
+  const field = n > 2 && rows.every(r => r.side === "lay");
+  const fx = rows.map(r => r.cur === S.base ? 1 : !(rate > 0) ? NaN : r.cur === "BRL" ? 1 / rate : rate);
+  if (legs.includes(null)) return { ok: false, reason: rows.some(r => num(r.comm) >= 100) ? "comm" : "odds", legs, field, fx };
+  if (fx.some(Number.isNaN)) return { ok: false, reason: "rate", legs, field, fx };
 
-  // A[m][i] = P&L per unit stake of row i when outcome m happens
-  const A = Array.from({ length: n }, (_, m) => legs.map((l, i) => m === i ? l.own : l.other));
+  const refund = marketOf(S).refund ?? [];
+  const pays = (i, m) => m === 1 && refund.includes(i) ? 0 : (m === i) !== field ? legs[i].win : -legs[i].risk;
+  const typed = i => rows[i].stake === null ? NaN : num(rows[i].stake, true) * fx[i];
+  const atRisk = x => x.reduce((sum, v, i) => sum + v * legs[i].risk, 0);
 
-  const fixIdx = S.rows.findIndex(r => r.fixed);
-  const N = n + 1;                       // unknowns: x_0..x_{n-1}, G
-  const M = Array.from({ length: N }, () => Array(N + 1).fill(0));
-  for (let m = 0; m < n; m++) {
-    for (let i = 0; i < n; i++) M[m][i] = A[m][i];
-    M[m][n] = -1;
+  const M = rows.map((_, m) => [...rows.map((_, i) => pays(i, m)), -1, 0]);
+  const anchor = S.lock >= 0 && S.lock < n ? typed(S.lock) : NaN;
+  M.push(anchor > 0
+    ? [...rows.map((_, i) => i === S.lock ? 1 : 0), 0, anchor]
+    : [...legs.map(l => l.risk), 0, S.total ?? 100]);
+
+  const split = solveLinear(M)?.slice(0, n);
+  if (!split || split.some(v => v < -1e-9)) return { ok: false, reason: "split", legs, field, fx };
+  const x = split.map(v => Math.max(0, v));
+  const even = atRisk(x);
+
+  // Stakes typed by hand replace the solved ones, the other rows stay where they are
+  rows.forEach((_, i) => { if (i !== S.lock && Number.isFinite(typed(i))) x[i] = typed(i); });
+
+  const pnl = rows.map((_, m) => x.reduce((sum, v, i) => sum + v * pays(i, m), 0));
+  const total = atRisk(x), min = Math.min(...pnl), max = Math.max(...pnl);
+  const roi = total > 0 ? min / total * 100 : 0;
+  const flat = Math.abs(min) < 0.005 && Math.abs(roi) < 0.005;
+  return { ok: true, legs, field, fx, x, pnl, total, even, min, max, roi, state: flat ? "even" : min > 0 ? "arb" : "none" };
+}
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+const S = blank();
+const live = { rate: null, src: "", at: null, failed: false };
+let undo = null;   // state before the last reset
+
+const rate = () => num(S.rate) > 0 ? num(S.rate) : live.rate;
+const other = cur => cur === "USD" ? "BRL" : "USD";
+const convert = (v, from, to) => from === to ? v : !(rate() > 0) ? null : from === "USD" ? v * rate() : v / rate();
+
+// A state fits in a query string: the shared link, the reload and the undo all use it
+function toQuery() {
+  const p = new URLSearchParams({ n: S.n, ft: S.market });
+  if (num(S.rate) > 0) p.set("rate", S.rate);
+  if (S.total !== null) p.set("t", S.total);
+  if (S.base !== "USD") p.set("tc", S.base);
+  if (S.showComm) p.set("sc", 1);
+  S.rows.slice(0, S.n).forEach((r, i) => {
+    p.set("o" + i, r.odds);
+    if (num(r.comm) > 0) p.set("c" + i, r.comm);
+    if (r.side === "lay") p.set("bt" + i, "lay");
+    if (r.cat) { p.set("poly" + i, 1); p.set("cat" + i, r.cat); }
+    if (r.cur !== "USD") p.set("cur" + i, r.cur);
+    if (S.lock === i) { p.set("fx" + i, 1); p.set("fxs" + i, r.stake); }
+    else if (r.stake !== null) p.set("ms" + i, r.stake);
+  });
+  return p.toString();
+}
+
+function fromQuery(q) {
+  const p = new URLSearchParams(q), s = blank();
+  s.n = Math.min(6, Math.max(2, parseInt(p.get("n"), 10) || 2));
+  s.market = p.get("ft");
+  s.market = marketOf(s).id;
+  s.rate = clean(p.get("rate"));
+  const total = num(p.get("t"));
+  if (total > 0) s.total = total;
+  if (p.get("tc") === "BRL") s.base = "BRL";
+  s.showComm = p.get("sc") === "1";
+  s.rows.slice(0, s.n).forEach((r, i) => {
+    r.odds = clean(p.get("o" + i), "odds");
+    r.comm = clean(p.get("c" + i)) || "0";
+    if (p.get("bt" + i) === "lay") r.side = "lay";
+    else if (p.get("poly" + i) === "1") r.cat = Object.keys(POLY).includes(p.get("cat" + i)) ? p.get("cat" + i) : "Other / General";
+    if (p.get("cur" + i) === "BRL") r.cur = "BRL";
+    const locked = p.get("fx" + i) === "1", stake = clean(p.get(locked ? "fxs" + i : "ms" + i));
+    if (locked && num(stake, true) > 0) { s.lock = i; r.stake = stake; }
+    else if (!locked && stake) r.stake = stake;
+  });
+  return s;
+}
+
+// ═══════════════════════════════════════════════════════
+//  PAINT
+//  The page is built once and then updated in place. Nothing is ever re-created and the
+//  field being typed in is never touched, so focus, caret, undo and open menus survive.
+// ═══════════════════════════════════════════════════════
+const SIGN = { USD: "$", BRL: "R$" };
+const decimals = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cents  = v => Math.round(v * 100) || 0;
+const cash   = (v, cur) => (cents(v) < 0 ? "−" : "") + SIGN[cur] + decimals.format(Math.abs(cents(v)) / 100);
+const gain   = (v, cur) => (cents(v) > 0 ? "+" : "") + cash(v, cur);
+const about  = (v, cur) => v === null ? "" : "≈ " + cash(v, cur);
+const pct    = (v, d = 1) => v.toFixed(d) + "%";
+const tone   = v => cents(v) > 0 ? "win" : cents(v) < 0 ? "lose" : "";
+const lines  = (...parts) => parts.filter(Boolean).join("\n");
+const exact  = v => v.toFixed(6);   // never three decimals, which would read as thousands
+const clean  = (v, f) => String(v ?? "").replace(f === "odds" ? /[^\d.,c¢%]/gi : /[^\d.,]/g, "").slice(0, 14);
+
+const put  = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+const fill = (el, v) => { if (el !== document.activeElement && el.value !== v) el.value = v; };
+const attr = (el, name, v) => { if (el.getAttribute(name) !== String(v)) el.setAttribute(name, v); };
+
+const rowsUI = S.rows.map((_, i) => {
+  const tr = $("row").content.firstElementChild.cloneNode(true), el = { tr };
+  tr.dataset.i = i;
+  tr.querySelectorAll("[data-el]").forEach(e => { el[e.dataset.el] = e; });
+  el.back.name = el.lay.name = "side" + i;
+  for (const fee of new Set(Object.values(POLY))) {
+    const group = document.createElement("optgroup");
+    group.label = fee ? "Rate " + fee : "No fee";
+    group.append(...Object.keys(POLY).filter(k => POLY[k] === fee).map(k => new Option(k)));
+    el.cat.append(group);
   }
-  if (fixIdx >= 0) {
-    const f = toUsd(num(S.rows[fixIdx].fixedVal), S.rows[fixIdx].cur);
-    if (!(f > 0)) return { ok: false, legs, reason: "lock" };
-    M[n][fixIdx] = 1;
-    M[n][N] = f;
-  } else {
-    for (let i = 0; i < n; i++) M[n][i] = 1;
-    M[n][N] = S.total ?? 100;
+  $("rows").append(tr);
+  return el;
+});
+
+function paint() {
+  const m = marketOf(S), md = solve(S, rate()), alt = other(S.base);
+
+  // Toolbar
+  document.querySelectorAll("#outs input").forEach(r => { r.checked = Number(r.value) === S.n; });
+  if ($("market").dataset.n !== String(S.n)) {
+    $("market").dataset.n = S.n;
+    $("market").replaceChildren(...marketsFor(S.n).map(x => new Option(x.label ?? x.names.join(" — "), x.id)));
   }
+  $("market").value = m.id;
+  attr($("comm"), "aria-pressed", S.showComm);
+  $("table").classList.toggle("show-comm", S.showComm);
+  $("total-label").colSpan = S.showComm ? 7 : 5;
+  fill($("rate"), S.rate);
+  $("rate").placeholder = live.rate ? live.rate.toFixed(4) : "";
+  const custom = num(S.rate) > 0;
+  put($("rate-src"), custom ? "your rate"
+    : live.rate ? live.src + (live.at ? ", " + live.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "")
+    : live.failed ? "No live rate, type one" : "Loading…");
+  $("rate-src").classList.toggle("missing", !custom && live.failed);
+  $("rate-live").hidden = !custom || !live.rate;
 
-  const z = solveLinear(M, N);
-  if (!z) return { ok: false, legs, reason: "singular" };
-  const x = z.slice(0, n);
+  // Rows
+  rowsUI.forEach((el, i) => {
+    el.tr.hidden = i >= S.n;
+    if (el.tr.hidden) return;
+    const r = S.rows[i], leg = md.legs[i], lay = r.side === "lay", locked = S.lock === i, who = `outcome ${m.names[i]}`;
 
-  // Manually typed stakes override the solved value for that row
-  S.rows.forEach((r, i) => {
-    if (i === fixIdx || r.manual === null) return;
-    const v = toUsd(num(r.manual), r.cur);
-    if (Number.isFinite(v)) x[i] = v;
+    put(el.name, m.names[i]);
+    put(el.target, !lay ? "" : "lay " + (md.field ? m.names[i] : S.n === 2 ? m.names[1 - i] : m.against?.[i] ?? "the rest"));
+    el.back.checked = !lay;
+    el.lay.checked = lay;
+    attr(el.sides, "aria-label", `Side, ${who}`);
+
+    fill(el.odds, r.odds);
+    attr(el.odds, "aria-label", `Odds or price, ${who}`);
+    attr(el.odds, "aria-invalid", r.odds !== "" && !(toOdds(r.odds) > 1) && el.odds !== document.activeElement);
+    put(el.oddsHint, !leg ? "" : lines(
+      !(num(r.odds) > 1) && `odds ${leg.odds.toFixed(3)}`,
+      !S.showComm && num(r.comm) > 0 && `${num(r.comm)}% commission`));
+    put(el.implied, !leg ? "" : pct(100 * (lay && !md.field ? 1 - 1 / leg.odds : 1 / leg.odds)));
+
+    fill(el.comm, r.comm);
+    attr(el.comm, "aria-label", `Commission %, ${who}`);
+    attr(el.comm, "aria-invalid", num(r.comm) >= 100);
+    put(el.net, leg ? leg.net.toFixed(3) : "—");
+
+    // Polymarket takes the order before the fee, so spell out what to type there
+    fill(el.cat, r.cat);
+    attr(el.cat, "aria-label", `Polymarket fee, ${who}`);
+    el.cat.disabled = lay;
+    el.cat.title = lay ? "Polymarket has no lay bets" : "";
+    const usd = md.ok ? convert(md.x[i] / md.fx[i], r.cur, "USD") : null;
+    const order = usd === null ? null : usd / (1 + leg.fee);
+    put(el.order, !r.cat || !leg ? "" : order === null ? `${pct(leg.fee * 100, 2)} fee` : lines(
+      `${decimals.format(order * leg.odds)} shares for ${cash(order, "USD")}`,
+      leg.fee ? `+ ${cash(usd - order, "USD")} fee (${pct(leg.fee * 100, 2)})` : "no fee"));
+
+    const typed = r.stake === null ? NaN : num(r.stake, true);
+    const mine = Number.isFinite(typed) ? typed : md.ok ? md.x[i] / md.fx[i] : null;
+    put(el.cur, r.cur);
+    attr(el.cur, "aria-label", `${r.cur} stake, ${who}. Switch to ${other(r.cur)}`);
+    el.cur.title = `Switch to ${other(r.cur)}`;
+    fill(el.stake, mine === null ? "" : mine.toFixed(2));
+    attr(el.stake, "aria-label", `${lay ? "Backer's stake" : "Stake"} in ${r.cur}, ${who}`);
+    attr(el.lock, "aria-pressed", locked);
+    attr(el.lock, "aria-label", `Lock stake, ${who}`);
+    el.lock.title = locked ? "Unlock, so the stakes follow the total again" : "Lock this stake and rebalance the others";
+    el.money.classList.toggle("typed", Number.isFinite(typed));
+    el.money.classList.toggle("locked", locked);
+    put(el.stakeHint, mine === null ? "" : lines(
+      lay && leg && `liability ${cash(mine * leg.risk, r.cur)}`,
+      about(convert(mine, r.cur, other(r.cur)), other(r.cur))));
+
+    const pnl = md.ok ? md.pnl[i] / md.fx[i] : null;
+    put(el.pnl, pnl === null ? "—" : gain(pnl, r.cur));
+    el.pnl.className = pnl === null ? "" : tone(pnl);
+    put(el.pnlAlt, pnl === null ? "" : about(convert(pnl, r.cur, other(r.cur)), other(r.cur)));
   });
 
-  const pnl   = A.map(row => row.reduce((s, a, i) => s + a * x[i], 0));
-  const total = x.reduce((a, b) => a + b, 0);
-  const minP  = Math.min(...pnl);
-  const valid = x.every(v => v >= -1e-9);
-  return {
-    ok: true, legs, A, x, pnl, total, minP, valid,
-    roi: total > 0 ? (minP / total) * 100 : 0,
-    surebet: valid && minP > 0.005,
-  };
-}
+  // Total
+  put($("base"), S.base);
+  attr($("base"), "aria-label", `${S.base} total. Switch to ${alt}`);
+  $("base").title = `Switch to ${alt}`;
+  fill($("total"), (md.ok ? md.total : S.total ?? 100).toFixed(2));
+  const anyLay = S.rows.slice(0, S.n).some(r => r.side === "lay");
+  put($("total-label").firstElementChild, anyLay ? "Total stake, lay liability included" : "Total stake");
+  put($("foot-pnl"), md.ok ? gain(md.min, S.base) : "—");
+  $("foot-pnl").className = md.ok ? tone(md.min) : "";
 
-// ═══════════════════════════════════════════════════════
-//  RENDER
-// ═══════════════════════════════════════════════════════
-function render() {
-  const ae = document.activeElement;
-  const key = ae && ae.dataset ? ae.dataset.key : null;
-  const caret = key && typeof ae.selectionStart === "number" ? ae.selectionStart : null;
+  // Headline
+  const same = md.ok && cents(md.max) === cents(md.min);
+  const state = md.ok ? md.state : md.reason === "split" ? "none" : "idle";
+  put($("status"), !md.ok ? {
+      odds:  "Enter odds for every outcome",
+      comm:  "Commission has to be below 100%",
+      rate:  "BRL and USD together need an exchange rate",
+      split: "No surebet: an even split needs a negative stake",
+    }[md.reason]
+    : state === "arb"  ? (same ? "Surebet: same profit on every outcome" : "Surebet: profit on every outcome")
+    : state === "even" ? (same ? "Break-even: no profit, no loss" : "Break-even at worst")
+    : same ? "No surebet: every outcome loses" : "No surebet: at least one outcome loses");
+  $("status").dataset.state = $("hero").dataset.state = state;
+  put($("roi"), !md.ok ? "—" : (md.roi >= 0.005 ? "+" : md.roi <= -0.005 ? "−" : "") + pct(Math.abs(md.roi), 2));
+  put($("profit-label"), state === "none" ? "Worst case" : "Guaranteed profit");
+  put($("profit"), md.ok ? gain(md.min, S.base) : "—");
+  put($("profit-alt"), md.ok ? about(convert(md.min, S.base, alt), alt) : "");
+  put($("outlay"), md.ok ? cash(md.total, S.base) : "—");
+  put($("outlay-alt"), md.ok ? about(convert(md.total, S.base, alt), alt) : "");
 
-  const md = model();
-  drawControls();
-  drawTable(md);
-  drawHero(md);
-  drawWarn();
-
-  if (key) {
-    const el = document.querySelector(`[data-key="${CSS.escape(key)}"]`);
-    if (el) {
-      el.focus({ preventScroll: true });
-      if (caret !== null && el.setSelectionRange) { try { el.setSelectionRange(caret, caret); } catch (_) {} }
-    }
+  // Notes
+  $("poly-note").hidden = !S.rows.slice(0, S.n).some(r => r.cat);
+  const byHand = m.names.filter((_, i) => i < S.n && i !== S.lock && S.rows[i].stake !== null);
+  $("notice").hidden = !undo && !byHand.length;
+  if (undo) {
+    put($("notice-text"), "Calculator cleared.");
+    put($("notice-act"), "Undo");
+    $("notice-act").dataset.act = "undo";
+  } else if (byHand.length) {
+    put($("notice-text"), byHand.length === 1
+      ? `You typed the stake for ${byHand[0]}, so the others did not move. Lock it to rebalance them.`
+      : `You typed the stakes for ${byHand.join(", ")}. Lock one to rebalance the others.`);
+    put($("notice-act"), "Back to automatic stakes");
+    $("notice-act").dataset.act = "auto";
   }
-}
 
-function drawControls() {
-  const outs = document.getElementById("outs");
-  outs.innerHTML = [2, 3, 4, 5, 6].map(n =>
-    `<button type="button" data-act="n" data-n="${n}" aria-pressed="${n === S.n}" aria-label="${n} outcomes">${n}</button>`
-  ).join("");
-
-  const fk = document.getElementById("fork");
-  const opts = forksFor(S.n);
-  const sig = opts.map(o => o.id).join("|");
-  if (fk.dataset.sig !== sig) {
-    fk.innerHTML = opts.map(o => `<option value="${o.id}">${o.label}</option>`).join("");
-    fk.dataset.sig = sig;
-  }
-  fk.value = S.fork;
-
-  const cb = document.getElementById("comm");
-  cb.setAttribute("aria-pressed", String(S.showComm));
-  cb.textContent = S.showComm ? "Hide commissions" : "Show commissions";
-
-  const rin = document.getElementById("rate");
-  if (document.activeElement !== rin) rin.value = S.rateRaw;
-  rin.placeholder = S.liveRate ? S.liveRate.toFixed(4) : "loading…";
-
-  document.getElementById("rate-src").textContent =
-    S.customRate !== null ? "custom rate"
-    : S.liveRate ? `live · ${S.liveSrc}`
-    : S.liveSrc === "unavailable" ? "live rate unavailable, type one"
-    : "";
-  document.getElementById("rate-live").hidden = S.customRate === null;
-
-  document.getElementById("theme").textContent =
-    document.documentElement.dataset.theme === "light" ? "Dark theme" : "Light theme";
-}
-
-function drawTable(md) {
-  const thead = document.getElementById("thead");
-  const tbody = document.getElementById("tbody");
-  const tfoot = document.getElementById("tfoot");
-
-  let head = `<tr>
-    <th class="c" scope="col">#</th>
-    <th class="c" scope="col">Side</th>
-    <th scope="col">Odds</th>
-    <th class="r" scope="col">Implied</th>`;
-  if (S.showComm) head += `<th class="r" scope="col">Comm %</th><th class="r" scope="col">Net odds</th>`;
-  head += `
-    <th class="c poly" scope="col">Polymarket fee</th>
-    <th class="poly" scope="col">Category</th>
-    <th class="r poly" scope="col">Taker fee</th>
-    <th class="c" scope="col">Currency</th>
-    <th class="r" scope="col">Stake</th>
-    <th class="c" scope="col">Lock</th>
-    <th class="r" scope="col">Profit if it hits</th>
-  </tr>`;
-  thead.innerHTML = head;
-
-  tbody.innerHTML = S.rows.map((r, i) => {
-    const lay  = r.bt === "lay";
-    const raw  = num(r.odds);
-    const leg  = md.legs[i];
-    const cur  = r.cur;
-    const sUsd = md.ok ? md.x[i] : null;
-
-    let stakeText;
-    if (r.manual !== null) stakeText = r.manual;
-    else if (r.fixed)      stakeText = r.fixedVal;
-    else {
-      const d = sUsd === null ? null : toDisp(sUsd, cur);
-      stakeText = d === null ? "" : d.toFixed(2);
-    }
-
-    const prob = raw > 1 ? (100 / raw).toFixed(1) + "%" : "—";
-
-    // Profit if this row's outcome hits
-    const own = md.ok ? md.pnl[i] : null;
-    const ownDisp = own === null ? null : toDisp(own, cur);
-    let profitHtml = `<span class="muted">—</span>`;
-    if (ownDisp !== null) {
-      const alt = cur === "USD"
-        ? (rate() ? `≈ R$${(own * rate()).toFixed(2)}` : "")
-        : `≈ $${own.toFixed(2)}`;
-      profitHtml = `<span class="${own >= -0.005 ? "pos" : "neg"}">${signed(ownDisp, sym(cur))}</span>`
-                 + (alt ? `<span class="hint" style="display:block">${alt}</span>` : "");
-    }
-
-    // Hints under the stake
-    const hints = [];
-    if (lay && sUsd !== null && sUsd >= 0) {
-      const liab = toDisp(sUsd * (raw - 1), cur);
-      if (liab !== null) hints.push(`<span class="hint lay">Liab ${sym(cur)}${liab.toFixed(2)}</span>`);
-    }
-    if (!lay && r.poly && leg && sUsd !== null) {
-      hints.push(`<span class="hint">${(sUsd / leg.cost).toFixed(2)} shares</span>`);
-    }
-    if (sUsd !== null) {
-      if (cur === "USD" && rate()) hints.push(`<span class="hint">≈ R$${(sUsd * rate()).toFixed(2)}</span>`);
-      if (cur === "BRL")           hints.push(`<span class="hint">≈ $${sUsd.toFixed(2)}</span>`);
-    }
-
-    // Taker fee as % of cash spent (docs: f × (1 − p))
-    let feeTxt = `<span class="muted">—</span>`;
-    if (!lay && r.poly && raw > 1) {
-      const f = POLY[r.cat] ?? 0;
-      feeTxt = `${(f * (1 - 1 / raw) * 100).toFixed(2)}%`;
-    }
-
-    const commCols = S.showComm ? `
-      <td class="num" data-label="Comm %">
-        <input class="input w-sm num-in" type="text" inputmode="decimal" data-in="comm" data-id="${r.id}"
-          data-key="comm${r.id}" value="${esc(r.comm)}" aria-label="Commission %, outcome ${i + 1}">
-      </td>
-      <td class="num" data-label="Net odds">${!lay && leg ? leg.net.toFixed(3) : `<span class="muted">—</span>`}</td>` : "";
-
-    return `
-    <tr class="${lay ? "is-lay" : ""}">
-      <td class="c idx idx-cell" data-label="#">${i + 1}</td>
-      <td class="c" data-label="Side">
-        <button class="side ${lay ? "lay" : "back"}" type="button" data-act="side" data-id="${r.id}"
-          aria-label="Outcome ${i + 1}: ${lay ? "lay" : "back"}. Switch side.">${lay ? "Lay" : "Back"}</button>
-      </td>
-      <td data-label="Odds">
-        <input class="input w-odds" type="text" inputmode="decimal" data-in="odds" data-id="${r.id}"
-          data-key="odds${r.id}" value="${esc(r.odds)}" placeholder="${lay ? "Lay odds" : "Odds"}"
-          aria-label="Outcome ${i + 1} odds">
-      </td>
-      <td class="num" data-label="Implied">${prob}</td>
-      ${commCols}
-      <td class="c poly" data-label="Polymarket">
-        ${lay ? `<span class="muted">back only</span>`
-              : `<input type="checkbox" data-act="poly" data-id="${r.id}" ${r.poly ? "checked" : ""}
-                   aria-label="Use Polymarket taker fee, outcome ${i + 1}" style="accent-color: var(--poly); width:16px; height:16px;">`}
-      </td>
-      <td class="poly" data-label="Category">
-        <select class="input" data-act="cat" data-id="${r.id}" ${(!r.poly || lay) ? "disabled" : ""}
-          aria-label="Polymarket category, outcome ${i + 1}">
-          ${CATS.map(c => `<option value="${esc(c)}"${r.cat === c ? " selected" : ""}>${esc(c)}</option>`).join("")}
-        </select>
-      </td>
-      <td class="num poly" data-label="Taker fee">${feeTxt}</td>
-      <td class="c" data-label="Currency">
-        <button class="cur" type="button" data-act="cur" data-id="${r.id}" aria-label="Currency, outcome ${i + 1}">${cur === "BRL" ? "R$ BRL" : "$ USD"}</button>
-      </td>
-      <td data-label="Stake">
-        <div class="stake-cell">
-          <input class="input w-stake stake-in ${r.fixed ? "locked" : ""}" type="text" inputmode="decimal"
-            data-in="stake" data-id="${r.id}" data-key="stake${r.id}" value="${esc(stakeText)}"
-            placeholder="${lay ? "Backer stake" : "Stake"}" aria-label="Outcome ${i + 1} stake, ${cur}">
-          ${hints.join("")}
-        </div>
-      </td>
-      <td class="c" data-label="Lock">
-        <button class="lock" type="button" data-act="fix" data-id="${r.id}" aria-pressed="${r.fixed}"
-          aria-label="Lock stake, outcome ${i + 1}">${r.fixed ? "Locked" : "Lock"}</button>
-      </td>
-      <td class="r" data-label="Profit if it hits">${profitHtml}</td>
-    </tr>`;
-  }).join("");
-
-  // Footer: total stake + guaranteed (lowest) profit
-  const before = 8 + (S.showComm ? 2 : 0);
-  const totalVal = S.total !== null ? S.totalRaw : (md.ok ? md.total.toFixed(2) : "");
-  let profitFoot = `<span class="muted">—</span>`;
-  if (md.ok && md.valid) {
-    const sub = rate() ? `<span class="hint" style="display:block">≈ R$${(md.minP * rate()).toFixed(2)}</span>` : "";
-    profitFoot = `<span class="${md.minP >= -0.005 ? "pos" : "neg"}" title="Lowest profit across all outcomes">${signed(md.minP, "$")}</span>${sub}`;
-  }
-  tfoot.innerHTML = `
-    <tr>
-      <td colspan="${before}" class="r"><span class="lab">Total stake, USD</span></td>
-      <td>
-        <input class="input w-stake" type="text" inputmode="decimal" data-in="total" data-key="total"
-          value="${esc(totalVal)}" placeholder="100" aria-label="Total stake in USD">
-      </td>
-      <td></td>
-      <td class="r" title="Lowest profit across all outcomes">${profitFoot}</td>
-    </tr>`;
-}
-
-function drawHero(md) {
-  const st = document.getElementById("status");
-  const hero = document.getElementById("hero");
-  let state, text;
-
-  if (md.reason === "odds") {
-    state = "idle"; text = "Enter odds above 1.00 for every outcome";
-  } else if (md.reason === "lock") {
-    state = "idle"; text = "Locked stake is empty";
-  } else if (md.reason) {
-    state = "idle"; text = "No stake split for these odds";
-  } else if (!md.valid) {
-    state = "none"; text = "No valid split: one stake would be negative";
-  } else if (md.surebet) {
-    state = "arb";  text = "Surebet: the profit locks on every outcome";
-  } else {
-    state = "none"; text = "No arbitrage: at least one outcome loses";
-  }
-  st.dataset.state = state;
-  st.textContent = text;
-  hero.dataset.state = state;
-
-  const ok = md.ok && md.valid;
-  document.getElementById("roi").textContent =
-    ok ? (md.roi >= 0 ? "+" : "−") + Math.abs(md.roi).toFixed(2) + "%" : "—";
-  document.getElementById("profit").textContent = ok ? signed(md.minP, "$") : "—";
-  document.getElementById("profit-sub").textContent =
-    ok && rate() ? `≈ R$${(md.minP * rate()).toFixed(2)}` : "";
-  document.getElementById("total").textContent = md.ok ? "$" + md.total.toFixed(2) : "—";
-}
-
-function drawWarn() {
-  const w = document.getElementById("warn");
-  const msgs = [];
-  if (S.rows.some(r => r.cur === "BRL") && !rate()) {
-    msgs.push("BRL rows need an exchange rate. Type one above, or wait for the live rate.");
-  }
-  w.hidden = msgs.length === 0;
-  w.textContent = msgs.join(" ");
+  put($("theme"), document.documentElement.dataset.theme === "light" ? "Dark theme" : "Light theme");
 }
 
 // ═══════════════════════════════════════════════════════
 //  ACTIONS
 // ═══════════════════════════════════════════════════════
+function setMarket(id) {
+  const m = marketsFor(S.n).find(x => x.id === id) ?? marketsFor(S.n)[0];
+  if (m.id === S.market) return;
+  S.market = m.id;
+  S.rows.forEach((r, i) => setSide(r, i === m.lay ? "lay" : "back"));
+}
+
+function setSide(r, side) {
+  r.side = side;
+  if (side === "lay") r.cat = "";   // Polymarket has no lay bets
+}
+
 function setOutcomes(n) {
   S.n = n;
-  while (S.rows.length < n) S.rows.push(mk(S.nextId++));
-  S.rows = S.rows.slice(0, n);
-  if (!forksFor(n).some(f => f.id === S.fork)) S.fork = forksFor(n)[0].id;
+  if (S.lock >= n) S.lock = -1;
+  S.rows.slice(n).forEach(r => { r.stake = null; });
+  setMarket(S.market);
 }
 
-function onFork(v) {
-  S.fork = v;
-  S.rows.forEach(r => { r.bt = "back"; });
-  if (v === "1-X2" && S.rows.length >= 2) {
-    S.rows[1].bt = "lay"; S.rows[1].poly = false;
-  } else if (v === "1X-2" && S.rows.length >= 2) {
-    S.rows[0].bt = "lay"; S.rows[0].poly = false;
-  }
+function setTotal(v) {
+  S.total = v;
+  S.lock = -1;
+  S.rows.forEach(r => { r.stake = null; });
 }
 
-function toggleSide(r) {
-  r.bt = r.bt === "back" ? "lay" : "back";
-  if (r.bt === "lay") r.poly = false;
-}
-
-function toggleLock(r) {
-  if (r.fixed) {
-    r.fixed = false; r.fixedVal = "";
+// Neither locking nor unlocking moves any number on its own
+function toggleLock(i) {
+  const r = S.rows[i], md = solve(S, rate());
+  if (S.lock === i) {
+    S.lock = -1;
+    r.stake = null;
+    if (md.ok) S.total = md.even;
     return;
   }
-  // Read the current solved stake before the locks change
-  const md = model();
-  const idx = S.rows.indexOf(r);
-  const cur = md.ok ? toDisp(md.x[idx], r.cur) : null;
-  const value = r.manual !== null && r.manual.trim() !== "" ? r.manual
-              : cur !== null ? cur.toFixed(2) : "";
-  S.rows.forEach(x => { x.fixed = false; x.fixedVal = ""; x.manual = null; });
-  S.total = null; S.totalRaw = "";
-  r.fixed = true; r.fixedVal = value;
+  const amount = num(r.stake, true) > 0 ? r.stake : md.ok ? exact(md.x[i] / md.fx[i]) : "";
+  if (!(num(amount, true) > 0)) { rowsUI[i].stake.focus(); return; }
+  S.rows.forEach(x => { x.stake = null; });
+  r.stake = amount;
+  S.lock = i;
 }
 
-function cycleCur(r) {
-  const next = r.cur === "USD" ? "BRL" : "USD";
-  if (r.fixed) r.fixedVal = convertStr(r.fixedVal, r.cur, next);
-  if (r.manual !== null) r.manual = convertStr(r.manual, r.cur, next);
-  r.cur = next;
+function switchCurrency(r) {
+  const v = r.stake === null ? null : convert(num(r.stake, true), r.cur, other(r.cur));
+  if (v > 0) r.stake = exact(v);
+  r.cur = other(r.cur);
 }
 
-function resetAll() {
-  S.n = 2; S.fork = "1-2"; S.showComm = false;
-  S.rows = [mk(1), mk(2)]; S.nextId = 3;
-  S.total = null; S.totalRaw = "";
-  S.customRate = null; S.rateRaw = "";
+function switchBase() {
+  if (S.total !== null) S.total = convert(S.total, S.base, other(S.base)) ?? S.total;
+  S.base = other(S.base);
 }
 
-function shareOdds(btn) {
-  const p = new URLSearchParams();
-  p.set("n", S.n);
-  p.set("ft", S.fork);
-  if (S.customRate !== null) p.set("rate", S.rateRaw);
-  if (S.total !== null) p.set("t", S.totalRaw);
-  S.rows.forEach((r, i) => {
-    p.set(`o${i}`, r.odds);
-    p.set(`c${i}`, r.comm);
-    p.set(`bt${i}`, r.bt);
-    p.set(`poly${i}`, r.poly ? "1" : "0");
-    p.set(`cat${i}`, r.cat);
-    p.set(`cur${i}`, r.cur);
-    p.set(`fx${i}`, r.fixed ? "1" : "0");
-    if (r.fixed) p.set(`fxs${i}`, r.fixedVal);
-  });
-  const url = `${location.origin}${location.pathname}?${p}`;
-  const flash = t => { const o = btn.textContent; btn.textContent = t; setTimeout(() => btn.textContent = o, 1800); };
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(url).then(() => flash("Link copied"), () => prompt("Copy this link:", url));
-  } else {
-    prompt("Copy this link:", url);
+let shareTimer;
+async function share() {
+  const url = new URL(location.href);
+  url.search = toQuery();
+  url.hash = "";
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try { await navigator.share({ title: document.title, url: url.href }); return; }
+    catch (e) { if (e.name === "AbortError") return; }   // closed without sharing
   }
-}
-
-function loadFromURL() {
-  const p = new URLSearchParams(location.search);
-  if (!p.has("n")) return;
-  const n = Math.min(6, Math.max(2, parseInt(p.get("n"), 10) || 2));
-  S.n = n;
-  const ft = p.get("ft");
-  S.fork = forksFor(n).some(f => f.id === ft) ? ft : forksFor(n)[0].id;
-  S.rows = Array.from({ length: n }, (_, i) => {
-    const r = mk(i + 1, clean(p.get(`o${i}`)));
-    r.comm = clean(p.get(`c${i}`)) || "0";
-    r.bt   = p.get(`bt${i}`) === "lay" ? "lay" : "back";
-    r.poly = p.get(`poly${i}`) === "1";
-    r.cat  = CATS.includes(p.get(`cat${i}`)) ? p.get(`cat${i}`) : "Sports";
-    r.cur  = p.get(`cur${i}`) === "BRL" ? "BRL" : "USD";
-    r.fixed = p.get(`fx${i}`) === "1";
-    r.fixedVal = r.fixed ? clean(p.get(`fxs${i}`)) : "";
-    return r;
-  });
-  S.nextId = n + 1;
-  if (p.has("rate")) {
-    S.rateRaw = clean(p.get("rate"));
-    const v = num(S.rateRaw);
-    S.customRate = v > 0 ? v : null;
-  }
-  if (p.has("t")) {
-    S.totalRaw = clean(p.get("t"));
-    const v = num(S.totalRaw);
-    S.total = v > 0 ? v : null;
+  try {
+    await navigator.clipboard.writeText(url.href);
+    $("share").textContent = "Link copied";
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => { $("share").textContent = "Share odds"; }, 1800);
+  } catch {
+    prompt("Copy this link:", url.href);
   }
 }
 
 // ═══════════════════════════════════════════════════════
-//  LIVE BRL RATE  (USD base)
+//  LIVE RATE
+//  Polymarket settles in USDC, so USDC/BRL is what the dollars really cost. The official
+//  USD/BRL runs about 1% away from it, enough to hide a thin surebet or to invent one.
+//  The two daily sources only step in when Binance has never answered.
 // ═══════════════════════════════════════════════════════
-async function loadRates() {
-  const sources = [
-    { name: "open.er-api.com", url: "https://open.er-api.com/v6/latest/USD",                  pick: d => d?.rates?.BRL },
-    { name: "Frankfurter (ECB)", url: "https://api.frankfurter.dev/v1/latest?base=USD&symbols=BRL", pick: d => d?.rates?.BRL },
-  ];
-  for (const s of sources) {
+const SOURCES = [
+  { src: "Binance USDC/BRL", url: "https://api.binance.com/api/v3/ticker/price?symbol=USDCBRL", pick: d => d.price },
+  { src: "Binance USDC/BRL", url: "https://data-api.binance.vision/api/v3/ticker/price?symbol=USDCBRL", pick: d => d.price },
+  { src: "Daily USD/BRL, not live", daily: true, url: "https://open.er-api.com/v6/latest/USD", pick: d => d.rates.BRL },
+  { src: "Daily USD/BRL, not live", daily: true, url: "https://api.frankfurter.dev/v1/latest?base=USD&symbols=BRL", pick: d => d.rates.BRL },
+];
+const EVERY = 60_000;
+let asked = 0;
+
+async function refreshRate() {
+  asked = Date.now();
+  for (const s of SOURCES) {
+    if (s.daily && live.rate) return;
     try {
-      const res = await fetch(s.url, { cache: "no-store" });
-      if (!res.ok) continue;
-      const v = s.pick(await res.json());
-      if (v > 0) { S.liveRate = v; S.liveSrc = s.name; render(); return; }
-    } catch (_) { /* try the next source */ }
+      const res = await fetch(s.url, { cache: "no-store", signal: AbortSignal.timeout?.(6000) });
+      const v = Number(s.pick(await res.json()));
+      if (!res.ok || !(v > 0)) continue;
+      Object.assign(live, { rate: v, src: s.src, at: s.daily ? null : new Date(), failed: false });
+      paint();
+      return;
+    } catch { /* try the next source */ }
   }
-  S.liveSrc = "unavailable";
-  render();
+  live.failed = !live.rate;
+  paint();
 }
 
 // ═══════════════════════════════════════════════════════
-//  EVENTS  (delegated, no inline handlers)
+//  EVENTS
 // ═══════════════════════════════════════════════════════
-document.addEventListener("click", e => {
-  const el = e.target.closest("[data-act]");
-  if (!el) return;
-  const act = el.dataset.act;
-  const row = el.dataset.id !== undefined ? S.rows.find(r => r.id === Number(el.dataset.id)) : null;
-
-  switch (act) {
-    case "n":         setOutcomes(Number(el.dataset.n)); break;
-    case "comm":      S.showComm = !S.showComm; break;
-    case "side":      if (row) toggleSide(row); break;
-    case "fix":       if (row) toggleLock(row); break;
-    case "cur":       if (row) cycleCur(row); break;
-    case "rate-live": S.customRate = null; S.rateRaw = ""; break;
-    case "reset":     resetAll(); break;
-    case "theme": {
-      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem("surebet-theme", next); } catch (_) {}
-      break;
-    }
-    case "share":     shareOdds(el); return;
-    default: return;
-  }
-  render();
-});
-
-document.addEventListener("change", e => {
-  const t = e.target;
-  if (t.id === "fork") { onFork(t.value); render(); return; }
-  if (!t.dataset || !t.dataset.act) return;
-  const row = S.rows.find(r => r.id === Number(t.dataset.id));
-  if (!row) return;
-  if (t.dataset.act === "poly") row.poly = t.checked;
-  if (t.dataset.act === "cat")  row.cat = t.value;
-  render();
-});
+const STORE = "surebet-state";
+function commit() {
+  // Per tab, and tied to the link the tab was opened with
+  try { sessionStorage.setItem(STORE, JSON.stringify({ link: location.search, state: toQuery() })); } catch {}
+  paint();
+}
 
 document.addEventListener("input", e => {
-  const t = e.target;
-  const kind = t.dataset ? t.dataset.in : undefined;
-  if (!kind) return;
-
-  const v = clean(t.value);
-  if (v !== t.value) t.value = v;
-
-  const row = t.dataset.id !== undefined ? S.rows.find(r => r.id === Number(t.dataset.id)) : null;
-  switch (kind) {
-    case "odds": if (row) row.odds = v; break;
-    case "comm": if (row) row.comm = v; break;
-    case "stake":
-      if (!row) break;
-      if (row.fixed) row.fixedVal = v;
-      else row.manual = v.trim() === "" ? null : v;
-      S.total = null; S.totalRaw = "";
-      break;
-    case "total": {
-      S.totalRaw = v;
-      const p = num(v);
-      if (v.trim() === "") S.total = null;
-      else if (p > 0) {
-        S.total = p;
-        S.rows.forEach(x => { x.fixed = false; x.fixedVal = ""; x.manual = null; });
-      }
-      break;
-    }
-    case "rate": {
-      S.rateRaw = v;
-      const p = num(v);
-      S.customRate = (v.trim() === "" || !(p > 0)) ? null : p;
-      break;
+  const t = e.target, f = t.dataset.f;
+  if (!f) return;
+  if (t.type === "text") {
+    const v = clean(t.value, f);
+    if (v !== t.value) {
+      const caret = clean(t.value.slice(0, t.selectionStart), f).length;
+      t.value = v;
+      t.setSelectionRange(caret, caret);
     }
   }
-  render();
+  const i = Number(t.closest("[data-i]")?.dataset.i), r = S.rows[i], v = t.value;
+  const amount = num(v, true);
+  undo = null;
+  switch (f) {
+    case "outs":   setOutcomes(Number(v)); break;
+    case "market": setMarket(v); break;
+    case "rate":   S.rate = v; break;
+    case "side":   setSide(r, v); break;
+    case "odds": case "comm": case "cat": r[f] = v; break;
+    case "total":  if (amount > 0) setTotal(amount); break;
+    case "stake":  // clearing the field hands the stake back to the calculator
+      if (S.lock !== i) r.stake = v || null;
+      else if (amount > 0) r.stake = v;
+      break;
+  }
+  commit();
+});
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const act = b.dataset.act, i = Number(b.closest("[data-i]")?.dataset.i);
+  if (act === "share") { share(); return; }
+  if (act === "theme") {
+    const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    applyTheme(t);
+    try { localStorage.setItem("surebet-theme", t); } catch {}
+    paint();
+    return;
+  }
+  const before = undo;
+  undo = null;
+  switch (act) {
+    case "comm":      S.showComm = !S.showComm; break;
+    case "rate-live": S.rate = ""; break;
+    case "cur":       switchCurrency(S.rows[i]); break;
+    case "base":      switchBase(); break;
+    case "lock":      toggleLock(i); break;
+    case "auto":      S.rows.forEach((r, k) => { if (k !== S.lock) r.stake = null; }); break;
+    case "reset":     undo = toQuery(); Object.assign(S, blank()); break;
+    case "undo":      Object.assign(S, fromQuery(before)); break;
+  }
+  commit();
+  const next = { "rate-live": "comm", undo: "reset", auto: "reset" }[act];   // these buttons vanish once pressed
+  if (next) document.querySelector(`[data-act="${next}"]`).focus();
+});
+
+// Tapping a number selects it, so typing replaces it. A second tap places the caret.
+let fresh = null;
+document.addEventListener("focusin", e => {
+  fresh = null;
+  if (e.target.matches("input[type=text]")) { fresh = e.target; fresh.select(); }
+});
+document.addEventListener("click", e => {
+  if (e.target === fresh && fresh.selectionStart === fresh.selectionEnd) fresh.select();
+  fresh = null;
+});
+document.addEventListener("focusout", () => setTimeout(paint));   // show the number as it was understood
+
+document.addEventListener("keydown", e => {
+  const t = e.target, f = t.dataset?.f;
+  if (t.type !== "text" || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Enter") {
+    // Down the column, then from the last odds to the total
+    const column = rowsUI.slice(0, S.n).map(el => el[f]);
+    const next = column[column.indexOf(t) + 1];
+    e.preventDefault();
+    if (next && f !== "stake") next.focus();
+    else if (f === "odds") $("total").focus();
+    else t.blur();
+  } else if (f === "odds" && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+    const v = num(t.value), step = (e.shiftKey ? 0.1 : 0.01) * (e.key === "ArrowUp" ? 1 : -1);
+    if (!(v > 0)) return;
+    e.preventDefault();
+    const places = Math.max(2, t.value.split(/[.,]/)[1]?.length ?? 0);
+    t.value = (v >= 1 ? Math.max(1.01, v + step) : Math.min(0.99, Math.max(0.01, v + step))).toFixed(places);
+    t.dispatchEvent(new Event("input", { bubbles: true }));
+  }
 });
 
 // ═══════════════════════════════════════════════════════
 //  INIT
 // ═══════════════════════════════════════════════════════
+let start = location.search;
 try {
-  const t = localStorage.getItem("surebet-theme");
-  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-} catch (_) {}
-
-S.rows = [mk(1), mk(2)];
-S.nextId = 3;
-loadFromURL();
-render();
-loadRates();
-setInterval(loadRates, 60000);
+  const saved = JSON.parse(sessionStorage.getItem(STORE));
+  if (saved && saved.link === location.search) start = saved.state;
+} catch {}
+if (new URLSearchParams(start).has("n")) Object.assign(S, fromQuery(start));
+$("poly-date").textContent = POLY_DATE;
+paint();
+refreshRate();
+setInterval(() => { if (!document.hidden) refreshRate(); }, EVERY);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - asked > EVERY) refreshRate(); });
 </script>
 </body>
 </html>
